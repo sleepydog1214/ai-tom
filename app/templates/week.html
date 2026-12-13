@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Week {{ week.number }} · {{ week.flower_name }}{% endblock %}
+{% block body %}
+  {% from "macros.html" import choices %}
+  <p class="crumb"><a href="{{ url_for('main.index') }}">All weeks</a></p>
+  <header class="week-head">
+    <h1>Week {{ week.number }} · {{ week.flower_name }}</h1>
+    <p class="lead">{{ week.phase_label }}. Change one thing, then keep the new draft. Older drafts stay where they are.</p>
+  </header>
+
+  {% for draft in week.drafts %}
+    <section class="draft">
+      <h2>Draft {{ draft.number }}</h2>
+      {% if draft.change_text %}
+        <p class="change">{{ draft.change_text }}</p>
+      {% else %}
+        <p class="change">Opening painting, from the style prompt.</p>
+      {% endif %}
+      <div class="attempt-row">
+        {% for attempt in draft.attempts %}
+          <article class="card" id="attempt-{{ attempt.id }}">
+            <h3>Attempt {{ attempt.number }} · {{ role_labels.get(attempt.role, attempt.role) }}</h3>
+            <img src="{{ url_for('main.attempt_thumb', attempt_id=attempt.id) }}" alt="Week {{ week.number }} draft {{ draft.number }} attempt {{ attempt.number }}, {{ role_labels.get(attempt.role, attempt.role) }}">
+            <p class="meta">{{ attempt.width }}×{{ attempt.height }} · {{ attempt.created_at|chicago }}</p>
+            {% if attempt.role == 'print' %}
+              <p class="notice">Upscale. This 24×36 inch file is 7200×10800 at 300 dpi. It is enlarged for print, not a native 300 dpi capture.</p>
+            {% elif attempt.role == 'frame' %}
+              <p class="notice">SwitchBot AI Art Frame 2 copy, 1440×2560 portrait. The whole 9:16 painting is scaled. Nothing is cropped.</p>
+            {% elif attempt.role == 'preview' %}
+              <p class="notice">2:3 preview, 768×1152. The side strips are an extended, softened edge.</p>
+            {% endif %}
+            <a class="button" href="{{ url_for('main.attempt_file', attempt_id=attempt.id) }}">Download</a>
+
+            {% if attempt.role in painting_roles %}
+              <form method="post" action="{{ url_for('main.new_draft', attempt_id=attempt.id) }}" class="stack">
+                <label for="change-{{ attempt.id }}">The one change</label>
+                <textarea id="change-{{ attempt.id }}" name="change" required maxlength="500" placeholder="add bold dark contour lines"></textarea>
+                <button type="submit">New draft from this with change...</button>
+              </form>
+              <form method="post" action="{{ url_for('main.make_preview', attempt_id=attempt.id) }}">
+                <button type="submit">Make 2:3 preview</button>
+              </form>
+              <form method="post" action="{{ url_for('main.add_contour', attempt_id=attempt.id) }}" class="stack">
+                <fieldset>
+                  <legend>Contour lines</legend>
+                  <p class="hint">Ink stays on this painting. A new attempt is kept beside it.</p>
+                  {{ choices('palette', contour_palettes, 'charcoal') }}
+                  {{ choices('weight', contour_weights, '1.2') }}
+                  {{ choices('density', contour_densities, '0.65') }}
+                  <button type="submit">Add contour lines</button>
+                </fieldset>
+              </form>
+              <form method="post" action="{{ url_for('main.add_contrast', attempt_id=attempt.id) }}" class="stack">
+                <fieldset>
+                  <legend>Contrast</legend>
+                  {{ choices('strength', contrast_strengths, '0.75') }}
+                  <button type="submit">Add contrast</button>
+                </fieldset>
+              </form>
+              <form method="post" action="{{ url_for('main.approve', attempt_id=attempt.id) }}" class="stack">
+                <p class="hint">This builds a 24×36 print upscale (a large file) and a 1440×2560 frame copy. Press once and wait.</p>
+                <button type="submit" class="approve">Approve as final</button>
+              </form>
+              {% if attempt.role == 'source' %}
+                <form method="post" action="{{ url_for('main.retry_attempt', attempt_id=attempt.id) }}">
+                  <button type="submit" class="secondary">Another attempt of this draft</button>
+                </form>
+              {% endif %}
+            {% endif %}
+            <details>
+              <summary>Parameters</summary>
+              <pre>{{ attempt.params_json }}</pre>
+            </details>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+  {% endfor %}
+
+  <section class="panel" id="critique">
+    <h2>Critique</h2>
+    {% if critique_target %}
+      <p>
+        The question goes out with
+        {% if critique_target.role == 'preview' %}the latest 2:3 preview{% else %}the latest painting, because there is no preview yet{% endif %}
+        (draft {{ critique_target.draft.number }}, attempt {{ critique_target.number }}).
+      </p>
+    {% else %}
+      <p>Make a painting first. The question will go out with it.</p>
+    {% endif %}
+    <form method="post" action="{{ url_for('main.chat', week_id=week.id) }}" class="stack">
+      <label for="question">Question</label>
+      <textarea id="question" name="question" required maxlength="1000" placeholder="Does the flower separate from the ground?"></textarea>
+      <button type="submit">Ask about this painting</button>
+    </form>
+    {% if week.messages %}
+      <ol class="chat">
+        {% for message in week.messages %}
+          <li class="{{ message.role }}">
+            <span class="who">{% if message.role == 'user' %}You{% else %}Reply{% endif %}</span>
+            <p>{{ message.content }}</p>
+            <time datetime="{{ message.created_at.isoformat() }}">{{ message.created_at|chicago }}</time>
+          </li>
+        {% endfor %}
+      </ol>
+    {% endif %}
+  </section>
+{% endblock %}

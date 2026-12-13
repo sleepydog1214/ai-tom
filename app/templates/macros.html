@@ -1,0 +1,10 @@
+{% macro choices(name, options, current) %}
+  <div class="choices">
+    {% for value, label in options %}
+      <label>
+        <input type="radio" name="{{ name }}" value="{{ value }}" {% if value == current %}checked{% endif %}>
+        <span>{{ label }}</span>
+      </label>
+    {% endfor %}
+  </div>
+{% endmacro %}
