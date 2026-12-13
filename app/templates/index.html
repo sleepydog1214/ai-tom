@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Weeks · Weekly flowers{% endblock %}
+{% block body %}
+  <section class="panel">
+    <h1>This week’s flower</h1>
+    <p class="lead">Name the flower. Draft 1 is a 9:16 portrait from the style prompt in Settings.</p>
+    <form method="post" action="{{ url_for('main.create_week') }}" class="stack">
+      <label for="flower_name">Flower name</label>
+      <input id="flower_name" name="flower_name" type="text" required maxlength="120" autocomplete="off" placeholder="Iris, poppy, peony…">
+      <button type="submit">Start week {{ next_number }}</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2>Check-in</h2>
+    <p>While this app is running, a note is written here every day at {{ checkin_label }}. Nothing is emailed.</p>
+    <form method="post" action="{{ url_for('main.run_checkin') }}">
+      <button type="submit">Write today’s check-in now</button>
+    </form>
+    {% if notes %}
+      <ul class="notes">
+        {% for note in notes %}
+          <li>
+            <time datetime="{{ note.created_at.isoformat() }}">{{ note.created_at|chicago }}</time>
+            <p>{{ note.body }}</p>
+            {% if note.week_id %}
+              <a class="text-link" href="{{ url_for('main.week_detail', week_id=note.week_id) }}">Open that week</a>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="quiet">No notes yet.</p>
+    {% endif %}
+  </section>
+
+  <section>
+    <h2>Weeks</h2>
+    {% if weeks %}
+      <ul class="week-list">
+        {% for week in weeks %}
+          {% set thumb = thumbs.get(week.id) %}
+          <li>
+            <a class="week-card" href="{{ url_for('main.week_detail', week_id=week.id) }}">
+              {% if thumb %}
+                <img src="{{ url_for('main.attempt_thumb', attempt_id=thumb.id) }}" alt="Latest painting for week {{ week.number }}, {{ week.flower_name }}">
+              {% else %}
+                <span class="missing">No painting yet</span>
+              {% endif %}
+              <span class="week-title">Week {{ week.number }} · {{ week.flower_name }}</span>
+              <span class="week-meta">{{ week.phase_label }} · {{ week.drafts|length }} draft{% if week.drafts|length != 1 %}s{% endif %}</span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="quiet">No weeks yet. Name a flower above to start week 1.</p>
+    {% endif %}
+  </section>
+{% endblock %}

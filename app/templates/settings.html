@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Settings · Weekly flowers{% endblock %}
+{% block body %}
+  <p class="crumb"><a href="{{ url_for('main.index') }}">All weeks</a></p>
+  <h1>Settings</h1>
+  <p class="lead">The style prompt is the brush for draft 1, and it is sent again with each change. Keys stay in <code>.env</code> and are not shown here.</p>
+
+  <section class="panel">
+    <h2>Providers</h2>
+    <p>Image: {{ providers.image }}</p>
+    <p>Chat: {{ providers.chat }}</p>
+    <p class="quiet">Set IMAGE_PROVIDER and CHAT_PROVIDER to <code>dummy</code> or <code>openai</code> in <code>.env</code>, then restart.</p>
+  </section>
+
+  <form method="post" action="{{ url_for('main.save_settings') }}" class="stack panel">
+    <label for="style_prompt">Style prompt</label>
+    <textarea id="style_prompt" name="style_prompt" required maxlength="2000" rows="8">{{ style_prompt }}</textarea>
+
+    <fieldset>
+      <legend>Daily check-in</legend>
+      <div class="time-row">
+        <label for="checkin_hour">Hour (0–23)
+          <input id="checkin_hour" name="checkin_hour" type="number" min="0" max="23" required value="{{ checkin_hour }}">
+        </label>
+        <label for="checkin_minute">Minute
+          <input id="checkin_minute" name="checkin_minute" type="number" min="0" max="59" required value="{{ checkin_minute }}">
+        </label>
+      </div>
+      <label for="checkin_timezone">Timezone</label>
+      <input id="checkin_timezone" name="checkin_timezone" type="text" required value="{{ checkin_timezone }}">
+      <p class="hint">Default is 18:00 America/Chicago. The note is written only while the app is running.</p>
+    </fieldset>
+    <button type="submit">Save settings</button>
+  </form>
+{% endblock %}
